@@ -1,0 +1,11 @@
+conversion/assets/faster_rcnn_R_101_C4_3x/faster_rcnn_R_101_C4_3x_stage1.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/faster_rcnn_R_101_DC5_3x/faster_rcnn_R_101_DC5_3x_stage1.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/faster_rcnn_R_101_DC5_3x/faster_rcnn_R_101_DC5_3x_stage2.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/faster_rcnn_R_101_FPN_3x/faster_rcnn_R_101_FPN_3x_stage1.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/faster_rcnn_R_50_DC5_1x/faster_rcnn_R_50_DC5_1x_stage1.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/faster_rcnn_R_50_DC5_1x/faster_rcnn_R_50_DC5_1x_stage2.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/faster_rcnn_R_50_DC5_3x/faster_rcnn_R_50_DC5_3x_stage1.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/faster_rcnn_R_50_DC5_3x/faster_rcnn_R_50_DC5_3x_stage2.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/faster_rcnn_R_50_FPN_1x/faster_rcnn_R_50_FPN_1x_stage1.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/faster_rcnn_R_50_FPN_3x/faster_rcnn_R_50_FPN_3x_stage1.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/faster_rcnn_X_101_32x8d_FPN_3x/faster_rcnn_X_101_32x8d_FPN_3x_stage1.onnx filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,216 @@
+{
+  "name": "faster_rcnn_R_50_C4_3x_stage1",
+  "comp_version": "8.3.1-de1720ad",
+  "device": "C1200",
+  "meta_fmt_ver": 0.5,
+  "net_fw_commitid": "288cecf4",
+  "model_uid": 3212005495,
+  "has_edp_gemm": "Y",
+  "dsp_op": "N",
+  "net_batch_size": 1,
+  "in_tensors": {
+    "num": 1,
+    "tensor_0": {
+      "name": "rf_000_DMA_IN_000_ts",
+      "tensor_name": "input",
+      "merged_from_children": false,
+      "children_tensors": [],
+      "children_tensor_ch_nums": [],
+      "dequant_scale_num": 1,
+      "dequant_scale": [
+        1.0
+      ],
+      "ctype": "RGB888P",
+      "dorder": "WHD",
+      "dim_len": 4,
+      "dtype": "UINT8",
+      "Dim": {
+        "size": [
+          640,
+          640,
+          3,
+          1
+        ],
+        "pitch": [
+          640,
+          640,
+          3,
+          1
+        ]
+      }
+    }
+  },
+  "out_tensors": {
+    "num": 3,
+    "tensor_0": {
+      "name": "rf_023_CONV_003_ts",
+      "tensor_name": "res4",
+      "merged_from_children": false,
+      "children_tensors": [],
+      "children_tensor_ch_nums": [],
+      "dequant_scale_num": 1,
+      "dequant_scale": [
+        0.0625
+      ],
+      "ctype": "DEFAULT",
+      "dorder": "DWH",
+      "dim_len": 4,
+      "dtype": "UINT8",
+      "Dim": {
+        "size": [
+          1024,
+          40,
+          40,
+          1
+        ],
+        "pitch": [
+          1024,
+          40,
+          40,
+          1
+        ]
+      }
+    },
+    "tensor_1": {
+      "name": "rf_029_CONV_003_ts",
+      "tensor_name": "rpn_logits",
+      "merged_from_children": false,
+      "children_tensors": [],
+      "children_tensor_ch_nums": [],
+      "dequant_scale_num": 15,
+      "dequant_scale": [
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "ctype": "DEFAULT",
+      "dorder": "DWH",
+      "dim_len": 4,
+      "dtype": "INT8",
+      "Dim": {
+        "size": [
+          15,
+          40,
+          40,
+          1
+        ],
+        "pitch": [
+          16,
+          40,
+          40,
+          1
+        ]
+      }
+    },
+    "tensor_2": {
+      "name": "rf_029_CONV_004_ts",
+      "tensor_name": "rpn_deltas",
+      "merged_from_children": false,
+      "children_tensors": [],
+      "children_tensor_ch_nums": [],
+      "dequant_scale_num": 60,
+      "dequant_scale": [
+        0.00390625,
+        0.00390625,
+        0.015625,
+        0.015625,
+        0.00390625,
+        0.0078125,
+        0.015625,
+        0.015625,
+        0.00390625,
+        0.00390625,
+        0.015625,
+        0.015625,
+        0.0078125,
+        0.00390625,
+        0.015625,
+        0.015625,
+        0.00390625,
+        0.00390625,
+        0.0078125,
+        0.0078125,
+        0.00390625,
+        0.0078125,
+        0.015625,
+        0.015625,
+        0.0078125,
+        0.00390625,
+        0.015625,
+        0.015625,
+        0.00390625,
+        0.00390625,
+        0.0078125,
+        0.0078125,
+        0.00390625,
+        0.0078125,
+        0.015625,
+        0.015625,
+        0.00390625,
+        0.00390625,
+        0.015625,
+        0.015625,
+        0.00390625,
+        0.00390625,
+        0.0078125,
+        0.0078125,
+        0.00390625,
+        0.00390625,
+        0.015625,
+        0.0078125,
+        0.00390625,
+        0.00390625,
+        0.015625,
+        0.015625,
+        0.00390625,
+        0.00390625,
+        0.015625,
+        0.0078125,
+        0.00390625,
+        0.00390625,
+        0.015625,
+        0.015625
+      ],
+      "ctype": "DEFAULT",
+      "dorder": "DWH",
+      "dim_len": 4,
+      "dtype": "INT8",
+      "Dim": {
+        "size": [
+          60,
+          40,
+          40,
+          1
+        ],
+        "pitch": [
+          64,
+          40,
+          40,
+          1
+        ]
+      }
+    }
+  },
+  "activation": {
+    "size": 107724800
+  },
+  "weight": {
+    "size": 18293376
+  },
+  "task_num": 21,
+  "dag": {
+    "size": 1408
+  }
+}

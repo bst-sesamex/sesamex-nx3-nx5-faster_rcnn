@@ -1,0 +1,72 @@
+# faster_rcnn · `faster_rcnn_R_50_FPN_1x_stage1-c1200`
+
+NX-5 (C1200) · BSTNNX `8.3.1-de1720ad` · model `faster_rcnn_R_50_FPN_1x`
+
+## Test environment
+
+| Item | Value |
+|---|---|
+| Board | Aura · NX-5 (C1200) |
+| System | BST OS `V2.1.1_20261210-224245_391612`, kernel `6.1.64-rt17` |
+| Runtime | libbsnnrt `0.13.0`, bstnpu `0.2.3`, firmware `master-v8.0.0`, auto engine |
+| Tool | `tools/bench/bsnn_bench` (native C++17 build) |
+| Method | Random input, batch 1. One untimed warm-up. Each of three rounds averages N synchronous `bsnn_run` + `bsnn_wait` calls. Report the median of the round means. Exclude input copies, explicit memory synchronization, CPU preprocessing and postprocessing. |
+| Round length | A separate probe selects 50, 20, 8 or 3 calls per round at thresholds of 15, 80 and 300 ms. |
+| Stability | Separate back-to-back run for at least 5 seconds after timing. |
+| Date | 2026-12-18 |
+
+## Results
+
+| Item | Value |
+|---|---|
+| Timing status | Completed |
+| Latency (median) | **20.677 ms** (rounds: 20.698, 20.663, 20.677 ms, 20 inferences per round) |
+| Equivalent rate | **48.36 FPS** |
+| Probe latency | 20.651 ms |
+| NPU memory | 169.1 MiB (weights 28.9 MiB, internal 129.7 MiB, I/O 10.5 MiB) |
+| Stability | 237 inferences in 5.00 s, 0 failures |
+| `faster_rcnn_R_50_FPN_1x` (each package once) | **22.335 ms / 44.77 FPS** |
+| Model UID | `0x4371d982` |
+
+Equivalent FPS uses the unrounded package latency. A split-model estimate sums the displayed per-package latencies once each, excluding inter-stage work and repeated calls. Stability counts use a separate wall-clock interval. This timing test does not validate output accuracy.
+
+## Inputs and outputs
+
+| Tensor | Shape in metadata order | Type | Layout |
+|---|---|---|---|
+| in 0 | 640 × 640 × 3 × 1 | UINT8 | WHD |
+| out 0 | 256 × 160 × 160 × 1 | INT8 | DWH |
+| out 1 | 256 × 80 × 80 × 1 | INT8 | DWH |
+| out 2 | 256 × 40 × 40 × 1 | INT8 | DWH |
+| out 3 | 256 × 20 × 20 × 1 | INT8 | DWH |
+| out 4 | 3 × 160 × 160 × 1 | INT8 | DWH |
+| out 5 | 3 × 80 × 80 × 1 | INT8 | DWH |
+| out 6 | 3 × 40 × 40 × 1 | INT8 | DWH |
+| out 7 | 3 × 20 × 20 × 1 | INT8 | DWH |
+| out 8 | 3 × 10 × 10 × 1 | INT8 | DWH |
+| out 9 | 12 × 160 × 160 × 1 | INT8 | DWH |
+| out 10 | 12 × 80 × 80 × 1 | INT8 | DWH |
+| out 11 | 12 × 40 × 40 × 1 | INT8 | DWH |
+| out 12 | 12 × 20 × 20 × 1 | INT8 | DWH |
+| out 13 | 12 × 10 × 10 × 1 | INT8 | DWH |
+
+## Package
+
+Directory `model/c1200/faster_rcnn_R_50_FPN_1x_stage1-c1200/`
+
+| File | Size (bytes) | SHA256 |
+|---|---:|---|
+| `faster_rcnn_R_50_FPN_1x_stage1.ModelGraph.bin` | 296 | `d9eb6fe1174e93579a6a14c16f40b4cc9356b5797f548360a7182c99beaf8c20` |
+| `faster_rcnn_R_50_FPN_1x_stage1.ModelGraph.bin.txt` | 5,063 | `7ffbdfc93a60a8b5092fdedb0afe6bcef9e2462eb8d475ed02b16dfa73fce2c7` |
+| `faster_rcnn_R_50_FPN_1x_stage1.meta` | 10,066 | `5a86256899f385cbf1b8448176b016d48a88b3239a1c0ae3377d74940bb06d01` |
+| `faster_rcnn_R_50_FPN_1x_stage1.sdag.bin` | 30,976 | `27b8425b3d13d5524c320a3f8150842b6a2b727c219dfbb10096c806803f1f99` |
+| `weights.bin` | 30,256,064 | `cde83fd676986fd2cfc2fd10ce84b37116a42191233b1b4954807c690ba7d4e1` |
+
+## Reproduce
+
+Run in the repository root on the target board.
+
+```bash
+sh tools/bench/build.sh
+sh tools/benchmark.sh model/c1200/faster_rcnn_R_50_FPN_1x_stage1-c1200
+```

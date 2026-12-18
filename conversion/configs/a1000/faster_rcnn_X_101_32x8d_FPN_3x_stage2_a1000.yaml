@@ -1,0 +1,55 @@
+data_reader_method: npy_folder_data_reader
+device_engine: A1000B0
+input_data_set_path: ./calibration_data/stage2_faster_rcnn_X_101_32x8d_FPN_3x
+model_name: faster_rcnn_X_101_32x8d_FPN_3x_stage2
+model_path: ./assets/faster_rcnn_X_101_32x8d_FPN_3x/faster_rcnn_X_101_32x8d_FPN_3x_stage2_a1000.onnx
+net_batch_size: 1
+non_image_input: true
+priority_range: 100-700,1500
+resume: true
+license_free: true
+enable_static_dag: true
+user_auto_test: false
+enable_cmd_check: false
+stage:
+- priority: 100
+  stage_name: pre_processing_stage
+- priority: 200
+  stage_name: graph_optimization_stage
+- priority: 250
+  stage_name: model_solidation_stage
+- priority: 300
+  accuracy_level: 2
+  quantization_method: weight_perchannel_kl
+  size_limit: 50
+  merge_output_convs: false
+  last_conv_activation_perchannel: true
+  stage_name: quantization_stage
+- priority: 400
+  stage_name: graph_partition_stage
+- priority: 500
+  stage_name: section_binding_stage
+- priority: 600
+  stage_name: code_generation_stage
+- priority: 700
+  stage_name: code_compilation_stage
+- priority: 1500
+  stage_name: userland_stage
+result_dir: ./output/faster_rcnn_X_101_32x8d_FPN_3x_stage2_a1000
+inputs:
+- data_reader_method: npy_folder_data_reader
+  input_data_set_path: ./calibration_data/stage2_faster_rcnn_X_101_32x8d_FPN_3x/chunk_0
+  name: roi_chunk_0
+  non_image_input: true
+- data_reader_method: npy_folder_data_reader
+  input_data_set_path: ./calibration_data/stage2_faster_rcnn_X_101_32x8d_FPN_3x/chunk_1
+  name: roi_chunk_1
+  non_image_input: true
+- data_reader_method: npy_folder_data_reader
+  input_data_set_path: ./calibration_data/stage2_faster_rcnn_X_101_32x8d_FPN_3x/chunk_2
+  name: roi_chunk_2
+  non_image_input: true
+- data_reader_method: npy_folder_data_reader
+  input_data_set_path: ./calibration_data/stage2_faster_rcnn_X_101_32x8d_FPN_3x/chunk_3
+  name: roi_chunk_3
+  non_image_input: true
