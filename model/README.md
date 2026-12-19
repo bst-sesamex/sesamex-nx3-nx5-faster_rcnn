@@ -4,8 +4,8 @@ English | [简体中文](./README_cn.md)
 
 See [current performance](../README.md) and [the per-package protocol](../evaluator/README.md). The following demo measurements are separate references. Accuracy results are from earlier evaluations. This benchmark measured performance only. The original C++ demo includes input and output memory synchronization. C4 and DC5 call Stage 2 once per RoI. Counting each package once does not give a full-image rate.
 
-- `c1200/` contains **20** precompiled Aura C1200 model packages (Stage 1 + Stage 2 for all **10** Detectron2 Faster R-CNN variants), compiled with BSTNNX `8.3.1`.
-- `a1000/` contains **20** precompiled Kalos A1000 (`A1000B0`) model packages (Stage 1 + Stage 2 for all **10** Detectron2 Faster R-CNN variants), compiled with BSTNNX `8.3.1`. FPN Stage 2 packages accept 4 direct RoI chunk inputs (`roi_chunk_0..3`, `[1, 3136, 10, 10]`) to comply with A1000B0's DMA channel-pitch hardware bound.
+- `c1200/` contains **20** precompiled NX-5000-D016-M model packages (Stage 1 + Stage 2 for all **10** Detectron2 Faster R-CNN variants), compiled with BSTNNX `8.3.1`.
+- `a1000/` contains **20** precompiled NX-3000-D008-M model packages (Stage 1 + Stage 2 for all **10** Detectron2 Faster R-CNN variants), compiled with BSTNNX `8.3.1`. FPN Stage 2 packages accept 4 direct RoI chunk inputs (`roi_chunk_0..3`, `[1, 3136, 10, 10]`) to comply with NX-3000-D008-M's DMA channel-pitch hardware bound.
 
 Each `<variant>_stage{1,2}-{c1200,a1000}/` directory contains the standard 5-file BSNN package:
 - `<name>.meta`

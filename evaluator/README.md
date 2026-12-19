@@ -8,14 +8,14 @@ English | [简体中文](./README_cn.md)
 
 | Board | System | Kernel | bstnpu driver |
 |---|---|---|---|
-| Kalos (A1000) | 2.1.0_20261117-001338_371859 | 5.10.59+2.0.0-rt52 | 0.1.5 |
-| Aura (C1200) | V2.1.1_20261210-224245_391612 | 6.1.64-rt17 | 0.2.3 |
+| NX-3000-D008-M | 2.1.0_20261117-001338_371859 | 5.10.59+2.0.0-rt52 | 0.1.5 |
+| NX-5000-D016-M | V2.1.1_20261210-224245_391612 | 6.1.64-rt17 | 0.2.3 |
 
 Each package runs with random inputs and batch size 1. After one warm-up, a monotonic clock on the board measures only `bsnn_run` and `bsnn_wait`. Input copies, explicit memory synchronization and CPU pre- and post-processing are excluded. Each of three rounds averages N calls. The reported latency is the median of the three round means. Equivalent FPS is 1000 divided by latency in milliseconds. For split models, each package contributes its independently measured latency once. This sum excludes inter-stage processing and repeated calls. It does not measure full task throughput.
 
 An independent two-call probe sets N to 50 below 15 ms, 20 from 15 to under 80 ms, 8 from 80 to under 300 ms, or 3 at 300 ms and above. Single-package rates use unrounded latency. Split estimates add the reported millisecond values. A separate stability test runs for at least five seconds and counts calls by completion status. Numbered links lead to the reports. Timing does not verify accuracy.
 
-| Model | Packages | NX-3 A1000 (ms / equivalent FPS) | NX-5 C1200 (ms / equivalent FPS) |
+| Model | Packages | NX-3000-D008-M (ms / FPS) | NX-5000-D016-M (ms / FPS) |
 |---|---:|---:|---:|
 | `faster_rcnn_R_101_C4_3x` | 2 | 41.915 / 23.86 ([1](../benchmarks/a1000/faster_rcnn_R_101_C4_3x_stage1-a1000/performance.md) [2](../benchmarks/a1000/faster_rcnn_R_101_C4_3x_stage2-a1000/performance.md)) | 26.039 / 38.40 ([1](../benchmarks/c1200/faster_rcnn_R_101_C4_3x_stage1-c1200/performance.md) [2](../benchmarks/c1200/faster_rcnn_R_101_C4_3x_stage2-c1200/performance.md)) |
 | `faster_rcnn_R_101_DC5_3x` | 2 | 80.141 / 12.48 ([1](../benchmarks/a1000/faster_rcnn_R_101_DC5_3x_stage1-a1000/performance.md) [2](../benchmarks/a1000/faster_rcnn_R_101_DC5_3x_stage2-a1000/performance.md)) | 51.238 / 19.52 ([1](../benchmarks/c1200/faster_rcnn_R_101_DC5_3x_stage1-c1200/performance.md) [2](../benchmarks/c1200/faster_rcnn_R_101_DC5_3x_stage2-c1200/performance.md)) |
@@ -33,7 +33,7 @@ An independent two-call probe sets N to 50 below 15 ms, 20 from 15 to under 80 m
 Install g++ with C++17 support and the libbsnnrt and libbsrpc development files on the board. Start Bash at the repository root and select the target platform.
 
 ```bash
-CHIP=c1200  # Aura: c1200, Kalos: a1000
+CHIP=c1200  # NX-5000-D016-M: c1200, NX-3000-D008-M: a1000
 sh tools/bench/build.sh
 for pkg in model/"$CHIP"/*/; do
     [ -f "$pkg/weights.bin" ] || continue
@@ -44,7 +44,7 @@ done
 
 > The following demo measurements are separate references. Accuracy results are from earlier evaluations. This benchmark measured performance only. The original C++ demo includes input and output memory synchronization. C4 and DC5 call Stage 2 once per RoI. Counting each package once does not give a full-image rate.
 
-All measurements below were collected directly on **Black Sesame Aura C1200** (`libbsnnrt.so.0.13.0`, kernel `bstnpu-v0.2.3`, firmware `master-v8.0.0`, BSTNNX `8.3.1`) and **Black Sesame Kalos A1000** (`A1000B0`, `libbsnnrt.so.0.13.0`, BSTNNX `8.3.1`) at `640×640` letterbox resolution with `K = 100` RPN proposals.
+All measurements below were collected directly on **SesameX NX-5000-D016-M** (`libbsnnrt.so.0.13.0`, kernel `bstnpu-v0.2.3`, firmware `master-v8.0.0`, BSTNNX `8.3.1`) and **SesameX NX-3000-D008-M** (`libbsnnrt.so.0.13.0`, BSTNNX `8.3.1`) at `640×640` letterbox resolution with `K = 100` RPN proposals.
 
 ## 1. Aura C1200 On-Board Performance Benchmarks (`bsnn_sample_internal` & C++ `faster_rcnn-c1200`)
 
@@ -76,16 +76,16 @@ All measurements below were collected directly on **Black Sesame Aura C1200** (`
 | `faster_rcnn_R_50_DC5_3x` | 0.21 GB / 0.10 GB | 25.18 / 18.76 | 101.11 / 78.16 | 52.58 | 1232.79 | 1285.37 / 0.78 | 5.21 / 194.20 / 1.49 | 1486.22 / 0.67 |
 | `faster_rcnn_R_101_DC5_3x` | 0.31 GB / 0.10 GB | 18.40 / 14.02 | 99.14 / 78.76 | 69.88 | 1222.98 | 1293.71 / 0.77 | 5.25 / 222.61 / 1.47 | 1523.37 / 0.66 |
 
-**Kalos A1000 PyBSNN Reference (`pybsnn_demo.py`, `bus.jpg`)**:
+**NX-3000-D008-M PyBSNN Reference (`pybsnn_demo.py`, `bus.jpg`)**:
 - `faster_rcnn_R_50_FPN_3x`: Stage1 `286.67 ms` + Stage2 `4.51 ms` = `291.18 ms (3.43 FPS)`, `4` detections (`person×3, bus×1`, exact parity with C++).
 - `faster_rcnn_R_50_C4_3x`: Stage1 `73.46 ms` + Stage2 `308.83 ms` = `382.29 ms (2.62 FPS)`, `5` detections.
 - `faster_rcnn_R_50_DC5_3x`: Stage1 `145.15 ms` + Stage2 `1281.78 ms` = `1426.93 ms (0.70 FPS)`, `5` detections.
 
 ## 3. Float ONNX vs. C1200 / A1000 INT8 COCO Metrics (200 Held-Out `val2017` Images)
 
-Both Aura C1200 and Kalos A1000 (`A1000B0`) compile under BSTNNX `8.3.1` with identical quantization policies, producing identical Stage 301 output cosines (4 decimal places) and identical on-board INT8 COCO metrics (verified directly on A1000 hardware with `faster_rcnn-a1000 --eval-dir` across all FPN & C4 variants, matching C1200 to `0.00 pp`):
+Both NX-5000-D016-M and NX-3000-D008-M compile under BSTNNX `8.3.1` with identical quantization policies, producing identical Stage 301 output cosines (4 decimal places) and identical on-board INT8 COCO metrics (verified directly on NX-3000-D008-M hardware with `faster_rcnn-a1000 --eval-dir` across all FPN & C4 variants, matching NX-5000-D016-M to `0.00 pp`):
 
-| Model | Official AP (`800×1333`) | Float mAP | Quant mAP (C1200 / A1000) | ΔmAP | Float AP50 | Quant AP50 | Float AP75 | Quant AP75 | Float AR100 | Quant AR100 | Float F1@0.5 | Quant F1@0.5 | S1 / S2 Cosine |
+| Model | Official AP (`800×1333`) | Float mAP | Quant mAP (NX-5000-D016-M / NX-3000-D008-M) | ΔmAP | Float AP50 | Quant AP50 | Float AP75 | Quant AP75 | Float AR100 | Quant AR100 | Float F1@0.5 | Quant F1@0.5 | S1 / S2 Cosine |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `faster_rcnn_R_50_FPN_1x` | 37.9 | 38.78 | **35.44** | **-3.34** | 57.10 | **52.42** | 42.20 | 39.32 | 45.42 | 42.67 | 58.61 | 52.22 | 0.9913 / 0.9994 |
 | `faster_rcnn_R_50_FPN_3x` | 40.2 | 39.24 | **36.53** | **-2.71** | 57.50 | **53.05** | 43.57 | **39.95** | 47.16 | 44.65 | 58.25 | 53.22 | 0.9862 / 0.9996 |

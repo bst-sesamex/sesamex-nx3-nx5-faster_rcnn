@@ -4,17 +4,17 @@ English | [简体中文](./README_cn.md)
 
 Use the SDK container supplied for the target platform. Run platform examples separately, starting in a fresh shell at the repository root and loading only the target SDK environment.
 
-Two-stage C++ (`libbsnnrt.so` + OpenCV) deployment runtime supporting all 10 Faster R-CNN variants (FPN, C4, DC5) with automatic architecture detection from Stage 1 outputs and automatic single-input (C1200) / 4-chunk input (A1000) Stage 2 handling.
+Two-stage C++ (`libbsnnrt.so` + OpenCV) deployment runtime supporting all 10 Faster R-CNN variants (FPN, C4, DC5) with automatic architecture detection from Stage 1 outputs and automatic single-input (NX-5000-D016-M) / 4-chunk input (NX-3000-D008-M) Stage 2 handling.
 
 ## Build (Cross-Compilation)
 
 ```bash
 cd runtime/cpp
 
-# Aura C1200 (inside C1200 SDK)
+# NX-5000-D016-M (inside C1200 SDK)
 ./build.sh c1200
 
-# Kalos A1000 (inside A1000 SDK)
+# NX-3000-D008-M (inside A1000 SDK)
 ./build.sh a1000
 ```
 
@@ -25,7 +25,7 @@ Compiled AArch64 binaries are installed to `../prebuild/faster_rcnn-c1200` and `
 ```bash
 cd runtime/cpp
 ./run_demo.sh                                   # auto-detect platform, default: faster_rcnn_R_50_FPN_3x
-./run_demo.sh a1000 faster_rcnn_R_50_FPN_3x     # explicitly run on Kalos A1000
+./run_demo.sh a1000 faster_rcnn_R_50_FPN_3x     # explicitly run on NX-3000-D008-M
 ./run_demo.sh c1200 faster_rcnn_X_101_32x8d_FPN_3x
 ./run_demo.sh --all                             # run all 10 variants
 ```

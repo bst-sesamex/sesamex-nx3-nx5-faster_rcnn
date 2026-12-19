@@ -8,14 +8,14 @@
 
 | 板卡 | 系统 | 内核 | bstnpu 驱动 |
 |---|---|---|---|
-| Kalos (A1000) | 2.1.0_20261117-001338_371859 | 5.10.59+2.0.0-rt52 | 0.1.5 |
-| Aura (C1200) | V2.1.1_20261210-224245_391612 | 6.1.64-rt17 | 0.2.3 |
+| NX-3000-D008-M | 2.1.0_20261117-001338_371859 | 5.10.59+2.0.0-rt52 | 0.1.5 |
+| NX-5000-D016-M | V2.1.1_20261210-224245_391612 | 6.1.64-rt17 | 0.2.3 |
 
 每个模型包使用随机输入，batch 为 1。首次预热后，在板端用单调时钟仅测量 `bsnn_run` 和 `bsnn_wait`，不计输入复制、显式内存同步及 CPU 前后处理。每轮执行 N 次并计算平均时延，取 3 轮平均时延的中位数。折算 FPS 为 1000 除以时延（毫秒）。多段模型按每个包独立测得的时延各计一次后求和，未计入段间处理和重复调用。此值不能代表完整任务吞吐量。
 
 先独立探测两次调用的平均时延。低于 15 ms、15 至不足 80 ms、80 至不足 300 ms、300 ms 及以上分别使用 50、20、8、3 次。单包折算速率由工具使用未舍入时延计算。多包使用各段报告中的毫秒值相加。稳定性测试另行连续运行至少 5 秒，按执行状态统计调用次数。数字链接指向逐包报告。本次测试不验证精度。
 
-| 模型 | 包数 | NX-3 A1000（ms / 折算 FPS） | NX-5 C1200（ms / 折算 FPS） |
+| 模型 | 包数 | NX-3000-D008-M (ms / FPS) | NX-5000-D016-M (ms / FPS) |
 |---|---:|---:|---:|
 | `faster_rcnn_R_101_C4_3x` | 2 | 41.915 / 23.86 ([1](../benchmarks/a1000/faster_rcnn_R_101_C4_3x_stage1-a1000/performance.md) [2](../benchmarks/a1000/faster_rcnn_R_101_C4_3x_stage2-a1000/performance.md)) | 26.039 / 38.40 ([1](../benchmarks/c1200/faster_rcnn_R_101_C4_3x_stage1-c1200/performance.md) [2](../benchmarks/c1200/faster_rcnn_R_101_C4_3x_stage2-c1200/performance.md)) |
 | `faster_rcnn_R_101_DC5_3x` | 2 | 80.141 / 12.48 ([1](../benchmarks/a1000/faster_rcnn_R_101_DC5_3x_stage1-a1000/performance.md) [2](../benchmarks/a1000/faster_rcnn_R_101_DC5_3x_stage2-a1000/performance.md)) | 51.238 / 19.52 ([1](../benchmarks/c1200/faster_rcnn_R_101_DC5_3x_stage1-c1200/performance.md) [2](../benchmarks/c1200/faster_rcnn_R_101_DC5_3x_stage2-c1200/performance.md)) |
@@ -33,7 +33,7 @@
 在目标板安装 g++（C++17）、libbsnnrt 和 libbsrpc 开发文件。从仓库根目录在 Bash 中执行，按板卡选择一个平台。
 
 ```bash
-CHIP=c1200  # Aura: c1200, Kalos: a1000
+CHIP=c1200  # NX-5000-D016-M: c1200, NX-3000-D008-M: a1000
 sh tools/bench/build.sh
 for pkg in model/"$CHIP"/*/; do
     [ -f "$pkg/weights.bin" ] || continue
@@ -44,7 +44,7 @@ done
 
 > 以下运行示例和历史测量仅作单独参考。精度数据沿用此前的评测结果，本轮仅测试性能。原 C++ 示例计入输入与输出内存同步。逐 RoI 推理的 C4 和 DC5 会多次调用 Stage 2，单包各一次的速率不能代表整图速度。
 
-以下全部数据均在 **黑芝麻 Aura C1200**（`libbsnnrt.so.0.13.0`、内核 `bstnpu-v0.2.3`、固件 `master-v8.0.0`、BSTNNX `8.3.1`）与 **黑芝麻 Kalos A1000**（`A1000B0`、`libbsnnrt.so.0.13.0`、BSTNNX `8.3.1`）于 `640×640` letterbox 输入、`K = 100` RPN 候选框条件下实测获得。
+以下全部数据均在 **SesameX NX-5000-D016-M**（`libbsnnrt.so.0.13.0`、内核 `bstnpu-v0.2.3`、固件 `master-v8.0.0`、BSTNNX `8.3.1`）与 **SesameX NX-3000-D008-M**（`libbsnnrt.so.0.13.0`、BSTNNX `8.3.1`）于 `640×640` letterbox 输入、`K = 100` RPN 候选框条件下实测获得。
 
 ## 1. Aura C1200 板端性能测试（`bsnn_sample_internal` 与 C++ `faster_rcnn-c1200`）
 
@@ -76,16 +76,16 @@ done
 | `faster_rcnn_R_50_DC5_3x` | 0.21 GB / 0.10 GB | 25.18 / 18.76 | 101.11 / 78.16 | 52.58 | 1232.79 | 1285.37 / 0.78 | 5.21 / 194.20 / 1.49 | 1486.22 / 0.67 |
 | `faster_rcnn_R_101_DC5_3x` | 0.31 GB / 0.10 GB | 18.40 / 14.02 | 99.14 / 78.76 | 69.88 | 1222.98 | 1293.71 / 0.77 | 5.25 / 222.61 / 1.47 | 1523.37 / 0.66 |
 
-**Kalos A1000 PyBSNN 参考（`pybsnn_demo.py`，`bus.jpg`）**：
+**NX-3000-D008-M PyBSNN 参考（`pybsnn_demo.py`，`bus.jpg`）**：
 - `faster_rcnn_R_50_FPN_3x`：Stage1 `286.67 ms` + Stage2 `4.51 ms` = `291.18 ms (3.43 FPS)`，检出 `4` 个目标（`person×3, bus×1`，与 C++ 完全一致）。
 - `faster_rcnn_R_50_C4_3x`：Stage1 `73.46 ms` + Stage2 `308.83 ms` = `382.29 ms (2.62 FPS)`，检出 `5` 个目标。
 - `faster_rcnn_R_50_DC5_3x`：Stage1 `145.15 ms` + Stage2 `1281.78 ms` = `1426.93 ms (0.70 FPS)`，检出 `5` 个目标。
 
 ## 3. 浮点 ONNX vs. C1200 / A1000 INT8 COCO 精度对比（200 张留出 `val2017` 图像）
 
-Aura C1200 与 Kalos A1000（`A1000B0`）均使用 BSTNNX `8.3.1` 与相同量化策略，Stage 301 输出余弦相似度在小数点后 4 位完全一致，板端 INT8 COCO 精度完全一致（已在 A1000 硬件上经 `faster_rcnn-a1000 --eval-dir` 实测 FPN 与 C4 全系列，与 C1200 差值均为 `0.00 pp`）：
+NX-5000-D016-M 与 NX-3000-D008-M 均使用 BSTNNX `8.3.1` 与相同量化策略，Stage 301 输出余弦相似度在小数点后 4 位完全一致，板端 INT8 COCO 精度完全一致（已在 NX-3000-D008-M 硬件上经 `faster_rcnn-a1000 --eval-dir` 实测 FPN 与 C4 全系列，与 NX-5000-D016-M 差值均为 `0.00 pp`）：
 
-| 模型 | 官方 AP (`800×1333`) | 浮点 mAP | 量化 mAP (C1200 / A1000) | ΔmAP | 浮点 AP50 | 量化 AP50 | 浮点 AP75 | 量化 AP75 | 浮点 AR100 | 量化 AR100 | 浮点 F1@0.5 | 量化 F1@0.5 | S1 / S2 Cosine |
+| 模型 | 官方 AP (`800×1333`) | 浮点 mAP | 量化 mAP (NX-5000-D016-M / NX-3000-D008-M) | ΔmAP | 浮点 AP50 | 量化 AP50 | 浮点 AP75 | 量化 AP75 | 浮点 AR100 | 量化 AR100 | 浮点 F1@0.5 | 量化 F1@0.5 | S1 / S2 Cosine |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `faster_rcnn_R_50_FPN_1x` | 37.9 | 38.78 | **35.44** | **-3.34** | 57.10 | **52.42** | 42.20 | 39.32 | 45.42 | 42.67 | 58.61 | 52.22 | 0.9913 / 0.9994 |
 | `faster_rcnn_R_50_FPN_3x` | 40.2 | 39.24 | **36.53** | **-2.71** | 57.50 | **53.05** | 43.57 | **39.95** | 47.16 | 44.65 | 58.25 | 53.22 | 0.9862 / 0.9996 |
