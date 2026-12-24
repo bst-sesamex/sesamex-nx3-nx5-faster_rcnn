@@ -4,7 +4,7 @@
   "device": "A1000B0",
   "meta_fmt_ver": 0.5,
   "net_fw_commitid": "288cecf4",
-  "model_uid": 270030031,
+  "model_uid": 1459775800,
   "has_edp_gemm": "Y",
   "dsp_op": "N",
   "net_batch_size": 1,
@@ -90,7 +90,7 @@
         0.25,
         0.25,
         0.25,
-        0.25,
+        0.125,
         0.25,
         0.25,
         0.25

@@ -8,6 +8,7 @@ non_image_input: true
 priority_range: 100-700,1500
 resume: true
 license_free: true
+enable_multiprocess: "False"
 
 enable_static_dag: True
 user_auto_test: false
@@ -22,10 +23,11 @@ stage:
   stage_name: model_solidation_stage
 - priority: 300
   accuracy_level: 2
-  quantization_method: weight_perchannel_kl
+  quantization_method: weight_perchannel
+  calibration_method: percentile_0.9999
   size_limit: 40
   merge_output_convs: False
-  last_conv_activation_perchannel: true
+  last_conv_activation_perchannel: false
   stage_name: quantization_stage
 - priority: 400
   stage_name: graph_partition_stage

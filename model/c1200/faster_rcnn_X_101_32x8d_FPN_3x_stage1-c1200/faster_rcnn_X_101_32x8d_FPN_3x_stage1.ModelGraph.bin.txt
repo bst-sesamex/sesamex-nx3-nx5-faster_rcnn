@@ -446,10 +446,10 @@ Size: 608
 === NODE 55 ===
   Curr ID: 0x00000036
   Prev Count: 0x00000001
-  Next Count: 0x00000003
+  Next Count: 0x00000002
   Length: 8 bytes
   Precedors: [53]
-  Children: [55, 58, 66]
+  Children: [55, 66]
 
 === NODE 56 ===
   Curr ID: 0x00000037
@@ -470,49 +470,49 @@ Size: 608
 === NODE 58 ===
   Curr ID: 0x00000039
   Prev Count: 0x00000001
-  Next Count: 0x00000001
+  Next Count: 0x00000002
   Length: 8 bytes
   Precedors: [56]
-  Children: [58]
+  Children: [58, 60]
 
 === NODE 59 ===
   Curr ID: 0x0000003a
-  Prev Count: 0x00000002
+  Prev Count: 0x00000001
   Next Count: 0x00000001
   Length: 8 bytes
-  Precedors: [57, 54]
+  Precedors: [57]
   Children: [59]
 
 === NODE 60 ===
   Curr ID: 0x0000003b
   Prev Count: 0x00000001
-  Next Count: 0x00000002
+  Next Count: 0x00000001
   Length: 8 bytes
   Precedors: [58]
-  Children: [60, 62]
+  Children: [60]
 
 === NODE 61 ===
   Curr ID: 0x0000003c
-  Prev Count: 0x00000001
+  Prev Count: 0x00000002
   Next Count: 0x00000001
   Length: 8 bytes
-  Precedors: [59]
+  Precedors: [57, 59]
   Children: [61]
 
 === NODE 62 ===
   Curr ID: 0x0000003d
   Prev Count: 0x00000001
-  Next Count: 0x00000001
+  Next Count: 0x00000002
   Length: 8 bytes
   Precedors: [60]
-  Children: [62]
+  Children: [62, 64]
 
 === NODE 63 ===
   Curr ID: 0x0000003e
-  Prev Count: 0x00000002
+  Prev Count: 0x00000001
   Next Count: 0x00000001
   Length: 8 bytes
-  Precedors: [59, 61]
+  Precedors: [61]
   Children: [63]
 
 === NODE 64 ===
@@ -525,10 +525,10 @@ Size: 608
 
 === NODE 65 ===
   Curr ID: 0x00000040
-  Prev Count: 0x00000001
+  Prev Count: 0x00000002
   Next Count: 0x00000001
   Length: 8 bytes
-  Precedors: [63]
+  Precedors: [63, 61]
   Children: [65]
 
 === NODE 66 ===

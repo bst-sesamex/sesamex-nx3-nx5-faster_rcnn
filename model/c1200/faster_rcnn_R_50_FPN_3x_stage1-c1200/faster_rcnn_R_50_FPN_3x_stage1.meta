@@ -4,7 +4,7 @@
   "device": "C1200",
   "meta_fmt_ver": 0.5,
   "net_fw_commitid": "288cecf4",
-  "model_uid": 3575386284,
+  "model_uid": 1400136584,
   "has_edp_gemm": "Y",
   "dsp_op": "N",
   "net_batch_size": 1,
@@ -43,7 +43,7 @@
   "out_tensors": {
     "num": 14,
     "tensor_0": {
-      "name": "rf_047_CONV_004_ts",
+      "name": "rf_048_CONV_004_ts",
       "tensor_name": "p2",
       "merged_from_children": false,
       "children_tensors": [],
@@ -72,14 +72,14 @@
       }
     },
     "tensor_1": {
-      "name": "rf_045_CONV_006_ts",
+      "name": "rf_046_CONV_006_ts",
       "tensor_name": "p3",
       "merged_from_children": false,
       "children_tensors": [],
       "children_tensor_ch_nums": [],
       "dequant_scale_num": 1,
       "dequant_scale": [
-        0.125
+        0.0625
       ],
       "ctype": "DEFAULT",
       "dorder": "DWH",
@@ -101,7 +101,7 @@
       }
     },
     "tensor_2": {
-      "name": "rf_043_CONV_006_ts",
+      "name": "rf_044_CONV_006_ts",
       "tensor_name": "p4",
       "merged_from_children": false,
       "children_tensors": [],
@@ -130,7 +130,7 @@
       }
     },
     "tensor_3": {
-      "name": "rf_041_CONV_008_ts",
+      "name": "rf_042_CONV_008_ts",
       "tensor_name": "p5",
       "merged_from_children": false,
       "children_tensors": [],
@@ -159,16 +159,16 @@
       }
     },
     "tensor_4": {
-      "name": "rf_047_CONV_006_ts",
+      "name": "rf_048_CONV_006_ts",
       "tensor_name": "rpn_logits_p2",
       "merged_from_children": false,
       "children_tensors": [],
       "children_tensor_ch_nums": [],
       "dequant_scale_num": 3,
       "dequant_scale": [
-        0.5,
-        0.5,
-        0.5
+        0.25,
+        0.25,
+        0.25
       ],
       "ctype": "DEFAULT",
       "dorder": "DWH",
@@ -190,7 +190,7 @@
       }
     },
     "tensor_5": {
-      "name": "rf_045_CONV_008_ts",
+      "name": "rf_046_CONV_008_ts",
       "tensor_name": "rpn_logits_p3",
       "merged_from_children": false,
       "children_tensors": [],
@@ -221,7 +221,7 @@
       }
     },
     "tensor_6": {
-      "name": "rf_043_CONV_008_ts",
+      "name": "rf_044_CONV_008_ts",
       "tensor_name": "rpn_logits_p4",
       "merged_from_children": false,
       "children_tensors": [],
@@ -252,7 +252,7 @@
       }
     },
     "tensor_7": {
-      "name": "rf_041_CONV_014_ts",
+      "name": "rf_042_CONV_014_ts",
       "tensor_name": "rpn_logits_p5",
       "merged_from_children": false,
       "children_tensors": [],
@@ -283,7 +283,7 @@
       }
     },
     "tensor_8": {
-      "name": "rf_041_CONV_011_ts",
+      "name": "rf_042_CONV_011_ts",
       "tensor_name": "rpn_logits_p6",
       "merged_from_children": false,
       "children_tensors": [],
@@ -314,25 +314,25 @@
       }
     },
     "tensor_9": {
-      "name": "rf_047_CONV_007_ts",
+      "name": "rf_048_CONV_007_ts",
       "tensor_name": "rpn_deltas_p2",
       "merged_from_children": false,
       "children_tensors": [],
       "children_tensor_ch_nums": [],
       "dequant_scale_num": 12,
       "dequant_scale": [
-        0.0078125,
-        0.0078125,
-        0.015625,
         0.015625,
         0.0078125,
-        0.015625,
-        0.015625,
+        0.03125,
         0.015625,
         0.0078125,
         0.015625,
+        0.03125,
+        0.03125,
+        0.0078125,
         0.015625,
-        0.015625
+        0.015625,
+        0.03125
       ],
       "ctype": "DEFAULT",
       "dorder": "DWH",
@@ -354,7 +354,7 @@
       }
     },
     "tensor_10": {
-      "name": "rf_045_CONV_009_ts",
+      "name": "rf_046_CONV_009_ts",
       "tensor_name": "rpn_deltas_p3",
       "merged_from_children": false,
       "children_tensors": [],
@@ -367,8 +367,8 @@
         0.015625,
         0.00390625,
         0.0078125,
-        0.0078125,
         0.015625,
+        0.0078125,
         0.00390625,
         0.0078125,
         0.015625,
@@ -394,7 +394,7 @@
       }
     },
     "tensor_11": {
-      "name": "rf_043_CONV_009_ts",
+      "name": "rf_044_CONV_009_ts",
       "tensor_name": "rpn_deltas_p4",
       "merged_from_children": false,
       "children_tensors": [],
@@ -434,7 +434,7 @@
       }
     },
     "tensor_12": {
-      "name": "rf_041_CONV_015_ts",
+      "name": "rf_042_CONV_015_ts",
       "tensor_name": "rpn_deltas_p5",
       "merged_from_children": false,
       "children_tensors": [],
@@ -474,7 +474,7 @@
       }
     },
     "tensor_13": {
-      "name": "rf_041_CONV_012_ts",
+      "name": "rf_042_CONV_012_ts",
       "tensor_name": "rpn_deltas_p6",
       "merged_from_children": false,
       "children_tensors": [],
@@ -515,13 +515,13 @@
     }
   },
   "activation": {
-    "size": 135987200
+    "size": 136192000
   },
   "weight": {
     "size": 30256064
   },
-  "task_num": 33,
+  "task_num": 35,
   "dag": {
-    "size": 1152
+    "size": 960
   }
 }

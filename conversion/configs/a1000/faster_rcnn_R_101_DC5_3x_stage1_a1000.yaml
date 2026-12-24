@@ -8,6 +8,7 @@ non_image_input: false
 priority_range: 100-700,1500
 resume: true
 license_free: true
+enable_multiprocess: "False"
 
 image_process_config:
     source_image_format: BGR
@@ -28,8 +29,9 @@ stage:
   stage_name: model_solidation_stage
 - priority: 300
   accuracy_level: 2
-  quantization_method: weight_perchannel_kl
-  size_limit: 50
+  quantization_method: weight_perchannel
+  calibration_method: percentile_0.9999
+  size_limit: 100
   merge_output_convs: False
   last_conv_activation_perchannel: true
   stage_name: quantization_stage

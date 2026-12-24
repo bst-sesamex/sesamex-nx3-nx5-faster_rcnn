@@ -1,10 +1,10 @@
 === GRAPH FILE HEADER ===
 Magic: 0x47524150
 Version: 1
-Number of Nodes: 35
+Number of Nodes: 37
 Opening Count: 0x01
 Exiting Count: 0x04
-Size: 296
+Size: 312
 === NODE 0 ===
   Curr ID: 0x00000000
   Prev Count: 0x00000000
@@ -49,7 +49,7 @@ Size: 296
   Next Count: 0x00000002
   Length: 8 bytes
   Precedors: [3]
-  Children: [5, 31]
+  Children: [5, 33]
 
 === NODE 6 ===
   Curr ID: 0x00000005
@@ -97,7 +97,7 @@ Size: 296
   Next Count: 0x00000002
   Length: 8 bytes
   Precedors: [9]
-  Children: [11, 29]
+  Children: [11, 31]
 
 === NODE 12 ===
   Curr ID: 0x0000000b
@@ -174,10 +174,10 @@ Size: 296
 === NODE 21 ===
   Curr ID: 0x00000014
   Prev Count: 0x00000001
-  Next Count: 0x00000002
+  Next Count: 0x00000003
   Length: 8 bytes
   Precedors: [19]
-  Children: [21, 27]
+  Children: [21, 23, 29]
 
 === NODE 22 ===
   Curr ID: 0x00000015
@@ -197,10 +197,10 @@ Size: 296
 
 === NODE 24 ===
   Curr ID: 0x00000017
-  Prev Count: 0x00000001
+  Prev Count: 0x00000002
   Next Count: 0x00000001
   Length: 8 bytes
-  Precedors: [22]
+  Precedors: [20, 22]
   Children: [24]
 
 === NODE 25 ===
@@ -222,17 +222,17 @@ Size: 296
 === NODE 27 ===
   Curr ID: 0x0000001a
   Prev Count: 0x00000001
-  Next Count: 0x00000002
+  Next Count: 0x00000001
   Length: 8 bytes
   Precedors: [25]
-  Children: [27, 255]
+  Children: [27]
 
 === NODE 28 ===
   Curr ID: 0x0000001b
-  Prev Count: 0x00000002
+  Prev Count: 0x00000001
   Next Count: 0x00000001
   Length: 8 bytes
-  Precedors: [26, 20]
+  Precedors: [26]
   Children: [28]
 
 === NODE 29 ===
@@ -248,7 +248,7 @@ Size: 296
   Prev Count: 0x00000002
   Next Count: 0x00000001
   Length: 8 bytes
-  Precedors: [10, 28]
+  Precedors: [20, 28]
   Children: [30]
 
 === NODE 31 ===
@@ -264,21 +264,37 @@ Size: 296
   Prev Count: 0x00000002
   Next Count: 0x00000001
   Length: 8 bytes
-  Precedors: [4, 30]
+  Precedors: [10, 30]
   Children: [32]
 
 === NODE 33 ===
   Curr ID: 0x00000020
   Prev Count: 0x00000001
-  Next Count: 0x00000001
+  Next Count: 0x00000002
   Length: 8 bytes
   Precedors: [31]
-  Children: [255]
+  Children: [33, 255]
 
 === NODE 34 ===
+  Curr ID: 0x00000021
+  Prev Count: 0x00000002
+  Next Count: 0x00000001
+  Length: 8 bytes
+  Precedors: [32, 4]
+  Children: [34]
+
+=== NODE 35 ===
+  Curr ID: 0x00000022
+  Prev Count: 0x00000001
+  Next Count: 0x00000001
+  Length: 8 bytes
+  Precedors: [33]
+  Children: [255]
+
+=== NODE 36 ===
   Curr ID: 0x000000ff
   Prev Count: 0x00000004
   Next Count: 0x00000000
   Length: 8 bytes
-  Precedors: [26, 28, 30, 32]
+  Precedors: [28, 30, 32, 34]
 

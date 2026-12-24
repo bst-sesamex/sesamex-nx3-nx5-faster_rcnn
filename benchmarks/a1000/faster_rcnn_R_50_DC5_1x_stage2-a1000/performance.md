@@ -13,20 +13,19 @@ NX-3000-D008-M · BSTNNX `8.3.1-de1720ad` · model `faster_rcnn_R_50_DC5_1x`
 | Method | Random input, batch 1. One untimed warm-up. Each of three rounds averages N synchronous `bsnn_run` + `bsnn_wait` calls. Report the median of the round means. Exclude input copies, explicit memory synchronization, CPU preprocessing and postprocessing. |
 | Round length | A separate probe selects 50, 20, 8 or 3 calls per round at thresholds of 15, 80 and 300 ms. |
 | Stability | Separate back-to-back run for at least 5 seconds after timing. |
-| Date | 2026-12-18 |
+| Date | 2026-12-24 |
 
 ## Results
 
 | Item | Value |
 |---|---|
 | Timing status | Completed |
-| Latency (median) | **11.607 ms** (rounds: 11.603, 11.607, 11.607 ms, 50 inferences per round) |
-| Equivalent rate | **86.16 FPS** |
-| Probe latency | 11.613 ms |
+| Latency (median) | **12.160 ms** (rounds: 12.157, 12.161, 12.160 ms, 50 inferences per round) |
+| Equivalent rate | **82.23 FPS** |
 | NPU memory | 100.0 MiB (weights 99.5 MiB, internal 0.4 MiB, I/O 0.1 MiB) |
-| Stability | 430 inferences in 5.01 s, 0 failures |
-| `faster_rcnn_R_50_DC5_1x` (each package once) | **63.259 ms / 15.81 FPS** |
-| Model UID | `0x93212616` |
+| Stability | 411 inferences in 5.01 s, 0 failures |
+| `faster_rcnn_R_50_DC5_1x` (each package once) | **65.256 ms / 15.32 FPS** |
+| Model UID | `0xc48bbcb` |
 
 Equivalent FPS uses the unrounded package latency. A split-model estimate sums the displayed per-package latencies once each, excluding inter-stage work and repeated calls. Stability counts use a separate wall-clock interval. This timing test does not validate output accuracy.
 
@@ -46,9 +45,9 @@ Directory `model/a1000/faster_rcnn_R_50_DC5_1x_stage2-a1000/`
 |---|---:|---|
 | `faster_rcnn_R_50_DC5_1x_stage2.ModelGraph.bin` | 80 | `0ff266d984e708ca74ede5df333eb1d298b3ebdbae702f9ac3ffdfe0060e35b8` |
 | `faster_rcnn_R_50_DC5_1x_stage2.ModelGraph.bin.txt` | 1,193 | `cdd4f74dcc76849a074db033729e5b4afc18d929ea7612ae61c972d52287ad94` |
-| `faster_rcnn_R_50_DC5_1x_stage2.meta` | 8,946 | `7fe7dd752b30a2802593b6cf0a894d6464199779158b1957612a9bc29e4bd9f9` |
-| `faster_rcnn_R_50_DC5_1x_stage2.sdag.bin` | 33,536 | `100b23e2cbd7fbda5e39c02087f043ebd18defd02d861a0fb01e7d5b02b5d247` |
-| `weights.bin` | 104,320,448 | `4d31615a67189e3663f751436916abb93c15913fead934e84f8dd20f10dd713c` |
+| `faster_rcnn_R_50_DC5_1x_stage2.meta` | 2,136 | `484bbea9d26a60901c6c5fe383b4cae5e0095ad773e1ee1cf26ff8c3f7830c3e` |
+| `faster_rcnn_R_50_DC5_1x_stage2.sdag.bin` | 33,536 | `191dbc0fbd447ac6576a743bf4d62e26f54a9030c070ed5ff84e766966dad9e5` |
+| `weights.bin` | 104,320,448 | `0deb725e5c4418014971869e8cb817e33a86c4856e3f54b43965c3a5210cfcae` |
 
 ## Reproduce
 

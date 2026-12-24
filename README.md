@@ -4,126 +4,167 @@ English | [简体中文](./README_cn.md)
 
 Supported platforms: **NX-3000-D008-M** and **NX-5000-D016-M**.
 
-Deployment sample of **Faster R-CNN** (all **10** Detectron2 COCO-Detection baselines across **FPN**, **C4**, and **DC5** architectures, `640×640` letterbox, 80 COCO classes): two-stage static ONNX assets & YAML conversion configs, 40 precompiled 5-file model packages (20 NX-5000-D016-M + 20 NX-3000-D008-M, BSTNNX `8.3.1`), Python (`pybsnn`) & C++ (`libbsnnrt`) two-stage runtimes, and on-board benchmark & accuracy reports.
+Two-stage COCO object detection with Detectron2 Faster R-CNN covering all 10 official variants across FPN, C4, and DC5 families (`640×640` letterbox, `K = 100` RPN proposals). The models are compiled with BSTNNX 8.3.1 for both platforms. This repository provides the 40 compiled packages, Python and C++ samples, conversion configs and test reports.
 
 ## Overview
 
-- **Task**: Object Detection (MS COCO 2017, 80 classes)
-- **Paper**: *Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks* (https://arxiv.org/abs/1506.01497)
-- **Official Implementation**: Facebook Research Detectron2 (Apache-2.0) — https://github.com/facebookresearch/detectron2
-- **Two-Stage NPU Architecture**:
-  - **Stage 1 (`*_stage1`, NPU)**: Backbone (+ FPN) + RPN head (`640×640` WHD UINT8 BGR planar input, on-chip Prep mean subtraction `[103.53, 116.28, 123.675]`).
-  - **CPU Bridge**: Detectron2-exact RPN anchor decode + per-level TopK + per-level NMS (`K = 100` proposals) + fused DWH-to-DWH `ROIAlignV2` (`aligned=True`) with direct INT8/UINT8 quantization.
-  - **Stage 2 (`*_stage2`, NPU)**: RoI Box Head + Box Predictor (`cls_score` + `bbox_pred`):
-    - **FPN (`4` models)**: Spatial-batched 4-chunk `Conv1x1` evaluating all `100` RoIs in a single NPU call (`(1, 12544, 10, 10)` on NX-5000-D016-M in **`1.78 ms`**; 4 direct inputs `roi_chunk_0..3` of `(1, 3136, 10, 10)` on NX-3000-D008-M in **`3.01–3.06 ms`** to stay within NX-3000-D008-M's DMA channel-pitch hardware bound).
-    - **C4 (`3` models)**: `Res5ROIHeads` on `(1, 1024, 14, 14)` per proposal (`~1.55–1.60 ms/RoI` on NX-5000-D016-M; `~2.53–2.57 ms/RoI` on NX-3000-D008-M).
-    - **DC5 (`3` models)**: 4-chunk `Conv7x7(s=1)` on `(1, 2048, 7, 7)` per proposal (`~7.13 ms/RoI` on NX-5000-D016-M; `~12.23–12.33 ms/RoI` on NX-3000-D008-M).
-  - **Quantization Optimization**: FrozenBN folding, exact `PIXEL_STD` absorption for `X_101_32x8d_FPN_3x`, and mathematically exact **Bottleneck `conv2 -> ReLU -> conv3` Cross-Layer Equalization (CLE)** keeping all Conv weights `<= 3.03` within the INT8 ceiling (`3.96875`).
+- **Task**: Two-Stage Object Detection (80 COCO classes)
+- **Paper**: https://arxiv.org/abs/1506.01497
+- **Upstream**: [facebookresearch/detectron2](https://github.com/facebookresearch/detectron2)
+- **Toolchain**: BSTNNX 8.3.1 (`8.3.1-de1720ad`)
+- **Board runtime**: libbsnnrt 0.13.0
 
-## NPU inference benchmark
+Training code is not part of this repository.
 
-Each package runs with random inputs and batch size 1. After one warm-up, a monotonic clock on the board measures only `bsnn_run` and `bsnn_wait`. Input copies, explicit memory synchronization and CPU pre- and post-processing are excluded. Each of three rounds averages N calls. The reported latency is the median of the three round means. Equivalent FPS is 1000 divided by latency in milliseconds. For split models, each package contributes its independently measured latency once. This sum excludes inter-stage processing and repeated calls. It does not measure full task throughput.
+### Deployment notes
 
-| Model | Packages | NX-3000-D008-M (ms / FPS) | NX-5000-D016-M (ms / FPS) |
-|---|---:|---:|---:|
-| `faster_rcnn_R_101_C4_3x` | 2 | 41.915 / 23.86 ([1](benchmarks/a1000/faster_rcnn_R_101_C4_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_101_C4_3x_stage2-a1000/performance.md)) | 26.039 / 38.40 ([1](benchmarks/c1200/faster_rcnn_R_101_C4_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_101_C4_3x_stage2-c1200/performance.md)) |
-| `faster_rcnn_R_101_DC5_3x` | 2 | 80.141 / 12.48 ([1](benchmarks/a1000/faster_rcnn_R_101_DC5_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_101_DC5_3x_stage2-a1000/performance.md)) | 51.238 / 19.52 ([1](benchmarks/c1200/faster_rcnn_R_101_DC5_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_101_DC5_3x_stage2-c1200/performance.md)) |
-| `faster_rcnn_R_101_FPN_3x` | 2 | 54.103 / 18.48 ([1](benchmarks/a1000/faster_rcnn_R_101_FPN_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_101_FPN_3x_stage2-a1000/performance.md)) | 32.819 / 30.47 ([1](benchmarks/c1200/faster_rcnn_R_101_FPN_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_101_FPN_3x_stage2-c1200/performance.md)) |
-| `faster_rcnn_R_50_C4_1x` | 2 | 25.271 / 39.57 ([1](benchmarks/a1000/faster_rcnn_R_50_C4_1x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_C4_1x_stage2-a1000/performance.md)) | 15.723 / 63.60 ([1](benchmarks/c1200/faster_rcnn_R_50_C4_1x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_C4_1x_stage2-c1200/performance.md)) |
-| `faster_rcnn_R_50_C4_3x` | 2 | 25.084 / 39.87 ([1](benchmarks/a1000/faster_rcnn_R_50_C4_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_C4_3x_stage2-a1000/performance.md)) | 15.666 / 63.83 ([1](benchmarks/c1200/faster_rcnn_R_50_C4_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_C4_3x_stage2-c1200/performance.md)) |
-| `faster_rcnn_R_50_DC5_1x` | 2 | 63.259 / 15.81 ([1](benchmarks/a1000/faster_rcnn_R_50_DC5_1x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_DC5_1x_stage2-a1000/performance.md)) | 40.842 / 24.48 ([1](benchmarks/c1200/faster_rcnn_R_50_DC5_1x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_DC5_1x_stage2-c1200/performance.md)) |
-| `faster_rcnn_R_50_DC5_3x` | 2 | 63.249 / 15.81 ([1](benchmarks/a1000/faster_rcnn_R_50_DC5_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_DC5_3x_stage2-a1000/performance.md)) | 40.839 / 24.49 ([1](benchmarks/c1200/faster_rcnn_R_50_DC5_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_DC5_3x_stage2-c1200/performance.md)) |
-| `faster_rcnn_R_50_FPN_1x` | 2 | 37.027 / 27.01 ([1](benchmarks/a1000/faster_rcnn_R_50_FPN_1x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_FPN_1x_stage2-a1000/performance.md)) | 22.335 / 44.77 ([1](benchmarks/c1200/faster_rcnn_R_50_FPN_1x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_FPN_1x_stage2-c1200/performance.md)) |
-| `faster_rcnn_R_50_FPN_3x` | 2 | 37.120 / 26.94 ([1](benchmarks/a1000/faster_rcnn_R_50_FPN_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_FPN_3x_stage2-a1000/performance.md)) | 22.344 / 44.75 ([1](benchmarks/c1200/faster_rcnn_R_50_FPN_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_FPN_3x_stage2-c1200/performance.md)) |
-| `faster_rcnn_X_101_32x8d_FPN_3x` | 2 | 75.228 / 13.29 ([1](benchmarks/a1000/faster_rcnn_X_101_32x8d_FPN_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_X_101_32x8d_FPN_3x_stage2-a1000/performance.md)) | 46.050 / 21.72 ([1](benchmarks/c1200/faster_rcnn_X_101_32x8d_FPN_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_X_101_32x8d_FPN_3x_stage2-c1200/performance.md)) |
+- Each variant is split into two NPU packages executed sequentially around CPU RPN decoding + RoIAlign (`K = 100` proposals):
+  - **Stage 1**: Takes `640×640` letterboxed BGR/RGB (`UINT8`, `RGB888P`, `WHD`) and outputs backbone feature map(s) plus RPN objectness logits and anchor box deltas.
+  - **CPU bridge**: Decodes top-`K = 100` proposals (with NMS) and runs RoIAlign (`7×7` for FPN, `14×14` for C4/DC5).
+  - **Stage 2**: Runs the ROI box head on the NPU (`[100, 256, 7, 7]` batched for FPN; `[1, 1024, 14, 14]` / `[1, 2048, 7, 7]` per-RoI for C4/DC5) to produce 81-class logits and 320-channel box deltas, followed by CPU box decoding and class-wise NMS.
+- **PTQ recipe (non-QAT, `< 2%` ΔmAP across all 10 variants)**:
+  - **Stage 1 (all 10 variants)**: `accuracy_level: 2`, `weight_perchannel` + `percentile_0.9999`, `size_limit: 100` pre-letterboxed `640×640` PNGs (`coco_eval200[:100]`), `last_conv_activation_perchannel: true`.
+  - **Stage 2 (FPN)**: Chained 100 Stage 1 quantized outputs (`size_limit: 100`), `weight_perchannel` + `percentile_0.9999`, `last_conv_activation_perchannel: true`.
+  - **Stage 2 (C4 & DC5)**: Chained 500 diverse foreground + background RoIs (`proposals[0, 2, 10, 30, 70]` × 100 calibration images, `size_limit: 500`), `weight_perchannel` + `percentile_0.9999`, `last_conv_activation_perchannel: false` to avoid rare-class clipping on `1×1` output heads.
 
-Numbered links lead to individual reports. See [test conditions and reproduction commands](./evaluator/README.md).
+### Upstream pretrained weights
 
-The following demo measurements are separate references. Accuracy results are from earlier evaluations. This benchmark measured performance only. The original C++ demo includes input and output memory synchronization. C4 and DC5 call Stage 2 once per RoI. Counting each package once does not give a full-image rate.
+- Official Detectron2 COCO-Detection Model Zoo: https://github.com/facebookresearch/detectron2/blob/main/MODEL_ZOO.md
+- Exported static two-stage ONNX assets (24 files) are archived under `conversion/assets/<variant>/` (see [conversion/ASSETS.md](./conversion/ASSETS.md)).
 
-## Supported Models — Aura C1200 (`640×640`, `K=100`, BSTNNX `8.3.1`)
+## Supported models
 
-| Model | Official AP (`800×1333`) | Float mAP (`640`) | NX-5000-D016-M INT8 mAP (`640`) | NX-5000-D016-M INT8 AP50 | C++ E2E FPS (Med) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `faster_rcnn_R_50_FPN_1x` | 37.9 | 38.78 | **35.44** | 52.42 | **22.83** |
-| `faster_rcnn_R_50_FPN_3x` *(default)* | 40.2 | 39.24 | **36.53** | 53.05 | **23.85** |
-| `faster_rcnn_R_101_FPN_3x` | 42.0 | 42.16 | **35.76** | 50.93 | **17.76** |
-| `faster_rcnn_X_101_32x8d_FPN_3x` | 43.0 | 42.58 | **37.25** | **55.07** | **14.08** |
-| `faster_rcnn_R_50_C4_1x` | 35.7 | 36.08 | 28.42 | 41.57 | 3.55 |
-| `faster_rcnn_R_50_C4_3x` | 38.4 | 38.94 | 29.05 | 41.69 | 3.65 |
-| `faster_rcnn_R_101_C4_3x` | 41.1 | 39.96 | 26.91 | 38.49 | 3.73 |
-| `faster_rcnn_R_50_DC5_1x` | 37.3 | 35.32 | 26.62 | 42.04 | 1.21 |
-| `faster_rcnn_R_50_DC5_3x` | 39.0 | 38.95 | 25.76 | 36.76 | 1.22 |
-| `faster_rcnn_R_101_DC5_3x` | 40.6 | 39.21 | 30.79 | 44.58 | 1.19 |
+| Model | Task | Input | Parts | NX-3000-D008-M (FPS) | NX-5000-D016-M (FPS) |
+|-|-|-|-:|-:|-:|
+| `faster_rcnn_R_50_FPN_1x` | Object detection | 1×3×640×640 | 2 | 26.13 ([1](benchmarks/a1000/faster_rcnn_R_50_FPN_1x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_FPN_1x_stage2-a1000/performance.md)) | 44.59 ([1](benchmarks/c1200/faster_rcnn_R_50_FPN_1x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_FPN_1x_stage2-c1200/performance.md)) |
+| `faster_rcnn_R_50_FPN_3x` | Object detection | 1×3×640×640 | 2 | 26.15 ([1](benchmarks/a1000/faster_rcnn_R_50_FPN_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_FPN_3x_stage2-a1000/performance.md)) | 44.64 ([1](benchmarks/c1200/faster_rcnn_R_50_FPN_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_FPN_3x_stage2-c1200/performance.md)) |
+| `faster_rcnn_R_101_FPN_3x` | Object detection | 1×3×640×640 | 2 | 18.01 ([1](benchmarks/a1000/faster_rcnn_R_101_FPN_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_101_FPN_3x_stage2-a1000/performance.md)) | 30.62 ([1](benchmarks/c1200/faster_rcnn_R_101_FPN_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_101_FPN_3x_stage2-c1200/performance.md)) |
+| `faster_rcnn_X_101_32x8d_FPN_3x` | Object detection | 1×3×640×640 | 2 | 13.00 ([1](benchmarks/a1000/faster_rcnn_X_101_32x8d_FPN_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_X_101_32x8d_FPN_3x_stage2-a1000/performance.md)) | 21.88 ([1](benchmarks/c1200/faster_rcnn_X_101_32x8d_FPN_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_X_101_32x8d_FPN_3x_stage2-c1200/performance.md)) |
+| `faster_rcnn_R_50_C4_1x` | Object detection | 1×3×640×640 | 2 | 38.34 ([1](benchmarks/a1000/faster_rcnn_R_50_C4_1x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_C4_1x_stage2-a1000/performance.md)) | 64.00 ([1](benchmarks/c1200/faster_rcnn_R_50_C4_1x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_C4_1x_stage2-c1200/performance.md)) |
+| `faster_rcnn_R_50_C4_3x` | Object detection | 1×3×640×640 | 2 | 38.32 ([1](benchmarks/a1000/faster_rcnn_R_50_C4_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_C4_3x_stage2-a1000/performance.md)) | 63.95 ([1](benchmarks/c1200/faster_rcnn_R_50_C4_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_C4_3x_stage2-c1200/performance.md)) |
+| `faster_rcnn_R_101_C4_3x` | Object detection | 1×3×640×640 | 2 | 23.01 ([1](benchmarks/a1000/faster_rcnn_R_101_C4_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_101_C4_3x_stage2-a1000/performance.md)) | 38.44 ([1](benchmarks/c1200/faster_rcnn_R_101_C4_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_101_C4_3x_stage2-c1200/performance.md)) |
+| `faster_rcnn_R_50_DC5_1x` | Object detection | 1×3×640×640 | 2 | 15.32 ([1](benchmarks/a1000/faster_rcnn_R_50_DC5_1x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_DC5_1x_stage2-a1000/performance.md)) | 24.50 ([1](benchmarks/c1200/faster_rcnn_R_50_DC5_1x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_DC5_1x_stage2-c1200/performance.md)) |
+| `faster_rcnn_R_50_DC5_3x` | Object detection | 1×3×640×640 | 2 | 15.32 ([1](benchmarks/a1000/faster_rcnn_R_50_DC5_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_DC5_3x_stage2-a1000/performance.md)) | 24.49 ([1](benchmarks/c1200/faster_rcnn_R_50_DC5_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_DC5_3x_stage2-c1200/performance.md)) |
+| `faster_rcnn_R_101_DC5_3x` | Object detection | 1×3×640×640 | 2 | 12.10 ([1](benchmarks/a1000/faster_rcnn_R_101_DC5_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_101_DC5_3x_stage2-a1000/performance.md)) | 19.54 ([1](benchmarks/c1200/faster_rcnn_R_101_DC5_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_101_DC5_3x_stage2-c1200/performance.md)) |
 
-## Supported Models — Kalos A1000 (`640×640`, `K=100`, BSTNNX `8.3.1`)
+FPS measures NPU inference only (Stage 1 + Stage 2 sum). Each package runs with random inputs at batch size 1. After warm-up, FPS is calculated from the sum of the two stages' median round-mean latencies. [Test method](./evaluator/README.md)
 
-| Model | Official AP (`800×1333`) | Float mAP (`640`) | NX-3000-D008-M INT8 mAP (`640`) | NX-3000-D008-M INT8 AP50 | C++ E2E FPS (Med) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `faster_rcnn_R_50_FPN_1x` | 37.9 | 38.78 | **35.44** | 52.42 | **9.95** |
-| `faster_rcnn_R_50_FPN_3x` *(default)* | 40.2 | 39.24 | **36.53** | 53.05 | **10.65** |
-| `faster_rcnn_R_101_FPN_3x` | 42.0 | 42.16 | **35.76** | 50.93 | **8.09** |
-| `faster_rcnn_X_101_32x8d_FPN_3x` | 43.0 | 42.58 | **37.25** | **55.07** | **6.82** |
-| `faster_rcnn_R_50_C4_1x` | 35.7 | 36.08 | 28.42 | 41.57 | 1.84 |
-| `faster_rcnn_R_50_C4_3x` | 38.4 | 38.94 | 29.05 | 41.69 | 1.87 |
-| `faster_rcnn_R_101_C4_3x` | 41.1 | 39.96 | 26.91 | 38.49 | 1.98 |
-| `faster_rcnn_R_50_DC5_1x` | 37.3 | 35.32 | 26.62 | 42.04 | 0.66 |
-| `faster_rcnn_R_50_DC5_3x` | 39.0 | 38.95 | 25.76 | 36.76 | 0.67 |
-| `faster_rcnn_R_101_DC5_3x` | 40.6 | 39.21 | 30.79 | 44.58 | 0.66 |
+### COCO end-to-end performance (E2E)
 
-COCO metrics are measured on **200 strictly held-out COCO `val2017` images** (`indices 1000..1199`) using exact 101-point COCOeval (`instances_val2017.json`, `maxDets=100`); NX-3000-D008-M INT8 quantization produces identical Stage 301 tensors and identical COCO mAP to NX-5000-D016-M (verified directly on NX-3000-D008-M hardware with `faster_rcnn-a1000 --eval-dir`). C++ latencies are post-warmup medians (`libbsnnrt.so.0.13.0`, `std::chrono::steady_clock`).
+C++ runtime (`faster_rcnn-a1000` / `faster_rcnn-c1200`) processes one `640×640` image at a time (`bus.jpg`, `K = 100` proposals). Timing covers Stage 1 NPU inference, CPU RPN + RoIAlign, Stage 2 NPU inference, and CPU box decoding + NMS. Model loading, rendering and file output are excluded.
+
+| Model | NX-3000-D008-M (FPS) | NX-5000-D016-M (FPS) |
+|---|---:|---:|
+| `faster_rcnn_R_50_FPN_1x` | 10.25 (97.57 ms) | 22.48 (44.49 ms) |
+| `faster_rcnn_R_50_FPN_3x` | 9.81 (101.98 ms) | 21.59 (46.32 ms) |
+| `faster_rcnn_R_101_FPN_3x` | 8.56 (116.84 ms) | 17.64 (56.67 ms) |
+| `faster_rcnn_X_101_32x8d_FPN_3x` | 7.46 (134.11 ms) | 14.92 (67.01 ms) |
+| `faster_rcnn_R_50_C4_1x` | 1.89 (529.99 ms) | 3.88 (257.57 ms) |
+| `faster_rcnn_R_50_C4_3x` | 1.89 (529.64 ms) | 3.89 (257.00 ms) |
+| `faster_rcnn_R_101_C4_3x` | 1.97 (508.06 ms) | 3.96 (252.49 ms) |
+| `faster_rcnn_R_50_DC5_1x` | 0.67 (1497.83 ms) | 1.21 (824.17 ms) |
+| `faster_rcnn_R_50_DC5_3x` | 0.69 (1457.28 ms) | 1.24 (809.54 ms) |
+| `faster_rcnn_R_101_DC5_3x` | 0.66 (1515.18 ms) | 1.20 (834.89 ms) |
+
+## Accuracy
+
+Evaluated on 100 strictly held-out COCO `coco_eval200` validation images (`[100:200]`, disjoint from the `[:100]` calibration split) at `640×640` letterbox using official `pycocotools` COCOeval. Metric values are 4-decimal floats; `ΔmAP` is `Quant - Float` in percentage points. All **10/10** variants stay strictly within `< 2.0%` ΔmAP and produce identical detection counts across both boards. [Method and full results](evaluator/README.md#coco)
+
+| Model | Float mAP | Quant mAP | ΔmAP | Float AP50 | Quant AP50 | Float AP75 | Quant AP75 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `faster_rcnn_R_50_FPN_1x` | 0.4037 | 0.3985 | -0.52% | 0.5874 | 0.5990 | 0.4224 | 0.4196 |
+| `faster_rcnn_R_50_FPN_3x` | 0.3998 | 0.4057 | +0.59% | 0.5919 | 0.5980 | 0.4376 | 0.4401 |
+| `faster_rcnn_R_101_FPN_3x` | 0.4485 | 0.4420 | -0.65% | 0.6586 | 0.6584 | 0.4574 | 0.4641 |
+| `faster_rcnn_X_101_32x8d_FPN_3x` | 0.4379 | 0.4238 | -1.41% | 0.6472 | 0.6098 | 0.4669 | 0.4578 |
+| `faster_rcnn_R_50_C4_1x` | 0.3584 | 0.3534 | -0.50% | 0.5526 | 0.5550 | 0.3588 | 0.3557 |
+| `faster_rcnn_R_50_C4_3x` | 0.3866 | 0.3891 | +0.25% | 0.5678 | 0.5711 | 0.4096 | 0.4044 |
+| `faster_rcnn_R_101_C4_3x` | 0.4226 | 0.4085 | -1.41% | 0.6272 | 0.5999 | 0.4378 | 0.4306 |
+| `faster_rcnn_R_50_DC5_1x` | 0.3855 | 0.3768 | -0.87% | 0.5772 | 0.5619 | 0.3934 | 0.3782 |
+| `faster_rcnn_R_50_DC5_3x` | 0.4167 | 0.4151 | -0.16% | 0.6419 | 0.6432 | 0.4357 | 0.4380 |
+| `faster_rcnn_R_101_DC5_3x` | 0.4161 | 0.3987 | -1.74% | 0.6222 | 0.5966 | 0.4109 | 0.4073 |
+
+## Model packages
+
+| Platform | Model | Package directories (execution order) | Size | Config | Report |
+|-|-|-|-:|-|-|
+| NX-3000-D008-M | `faster_rcnn_R_50_FPN_1x` | `faster_rcnn_R_50_FPN_1x_stage1-a1000`, `faster_rcnn_R_50_FPN_1x_stage2-a1000` | 42.6 MiB | [1](conversion/configs/a1000/faster_rcnn_R_50_FPN_1x_stage1_a1000.yaml) [2](conversion/configs/a1000/faster_rcnn_R_50_FPN_1x_stage2_a1000.yaml) | [1](benchmarks/a1000/faster_rcnn_R_50_FPN_1x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_FPN_1x_stage2-a1000/performance.md) |
+| NX-5000-D016-M | `faster_rcnn_R_50_FPN_1x` | `faster_rcnn_R_50_FPN_1x_stage1-c1200`, `faster_rcnn_R_50_FPN_1x_stage2-c1200` | 42.6 MiB | [1](conversion/configs/c1200/faster_rcnn_R_50_FPN_1x_stage1_c1200.yaml) [2](conversion/configs/c1200/faster_rcnn_R_50_FPN_1x_stage2_c1200.yaml) | [1](benchmarks/c1200/faster_rcnn_R_50_FPN_1x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_FPN_1x_stage2-c1200/performance.md) |
+| NX-3000-D008-M | `faster_rcnn_R_50_FPN_3x` | `faster_rcnn_R_50_FPN_3x_stage1-a1000`, `faster_rcnn_R_50_FPN_3x_stage2-a1000` | 42.6 MiB | [1](conversion/configs/a1000/faster_rcnn_R_50_FPN_3x_stage1_a1000.yaml) [2](conversion/configs/a1000/faster_rcnn_R_50_FPN_3x_stage2_a1000.yaml) | [1](benchmarks/a1000/faster_rcnn_R_50_FPN_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_FPN_3x_stage2-a1000/performance.md) |
+| NX-5000-D016-M | `faster_rcnn_R_50_FPN_3x` | `faster_rcnn_R_50_FPN_3x_stage1-c1200`, `faster_rcnn_R_50_FPN_3x_stage2-c1200` | 42.6 MiB | [1](conversion/configs/c1200/faster_rcnn_R_50_FPN_3x_stage1_c1200.yaml) [2](conversion/configs/c1200/faster_rcnn_R_50_FPN_3x_stage2_c1200.yaml) | [1](benchmarks/c1200/faster_rcnn_R_50_FPN_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_FPN_3x_stage2-c1200/performance.md) |
+| NX-3000-D008-M | `faster_rcnn_R_101_FPN_3x` | `faster_rcnn_R_101_FPN_3x_stage1-a1000`, `faster_rcnn_R_101_FPN_3x_stage2-a1000` | 61.2 MiB | [1](conversion/configs/a1000/faster_rcnn_R_101_FPN_3x_stage1_a1000.yaml) [2](conversion/configs/a1000/faster_rcnn_R_101_FPN_3x_stage2_a1000.yaml) | [1](benchmarks/a1000/faster_rcnn_R_101_FPN_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_101_FPN_3x_stage2-a1000/performance.md) |
+| NX-5000-D016-M | `faster_rcnn_R_101_FPN_3x` | `faster_rcnn_R_101_FPN_3x_stage1-c1200`, `faster_rcnn_R_101_FPN_3x_stage2-c1200` | 61.2 MiB | [1](conversion/configs/c1200/faster_rcnn_R_101_FPN_3x_stage1_c1200.yaml) [2](conversion/configs/c1200/faster_rcnn_R_101_FPN_3x_stage2_c1200.yaml) | [1](benchmarks/c1200/faster_rcnn_R_101_FPN_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_101_FPN_3x_stage2-c1200/performance.md) |
+| NX-3000-D008-M | `faster_rcnn_X_101_32x8d_FPN_3x` | `faster_rcnn_X_101_32x8d_FPN_3x_stage1-a1000`, `faster_rcnn_X_101_32x8d_FPN_3x_stage2-a1000` | 103.7 MiB | [1](conversion/configs/a1000/faster_rcnn_X_101_32x8d_FPN_3x_stage1_a1000.yaml) [2](conversion/configs/a1000/faster_rcnn_X_101_32x8d_FPN_3x_stage2_a1000.yaml) | [1](benchmarks/a1000/faster_rcnn_X_101_32x8d_FPN_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_X_101_32x8d_FPN_3x_stage2-a1000/performance.md) |
+| NX-5000-D016-M | `faster_rcnn_X_101_32x8d_FPN_3x` | `faster_rcnn_X_101_32x8d_FPN_3x_stage1-c1200`, `faster_rcnn_X_101_32x8d_FPN_3x_stage2-c1200` | 103.7 MiB | [1](conversion/configs/c1200/faster_rcnn_X_101_32x8d_FPN_3x_stage1_c1200.yaml) [2](conversion/configs/c1200/faster_rcnn_X_101_32x8d_FPN_3x_stage2_c1200.yaml) | [1](benchmarks/c1200/faster_rcnn_X_101_32x8d_FPN_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_X_101_32x8d_FPN_3x_stage2-c1200/performance.md) |
+| NX-3000-D008-M | `faster_rcnn_R_50_C4_1x` | `faster_rcnn_R_50_C4_1x_stage1-a1000`, `faster_rcnn_R_50_C4_1x_stage2-a1000` | 32.7 MiB | [1](conversion/configs/a1000/faster_rcnn_R_50_C4_1x_stage1_a1000.yaml) [2](conversion/configs/a1000/faster_rcnn_R_50_C4_1x_stage2_a1000.yaml) | [1](benchmarks/a1000/faster_rcnn_R_50_C4_1x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_C4_1x_stage2-a1000/performance.md) |
+| NX-5000-D016-M | `faster_rcnn_R_50_C4_1x` | `faster_rcnn_R_50_C4_1x_stage1-c1200`, `faster_rcnn_R_50_C4_1x_stage2-c1200` | 32.7 MiB | [1](conversion/configs/c1200/faster_rcnn_R_50_C4_1x_stage1_c1200.yaml) [2](conversion/configs/c1200/faster_rcnn_R_50_C4_1x_stage2_c1200.yaml) | [1](benchmarks/c1200/faster_rcnn_R_50_C4_1x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_C4_1x_stage2-c1200/performance.md) |
+| NX-3000-D008-M | `faster_rcnn_R_50_C4_3x` | `faster_rcnn_R_50_C4_3x_stage1-a1000`, `faster_rcnn_R_50_C4_3x_stage2-a1000` | 32.7 MiB | [1](conversion/configs/a1000/faster_rcnn_R_50_C4_3x_stage1_a1000.yaml) [2](conversion/configs/a1000/faster_rcnn_R_50_C4_3x_stage2_a1000.yaml) | [1](benchmarks/a1000/faster_rcnn_R_50_C4_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_C4_3x_stage2-a1000/performance.md) |
+| NX-5000-D016-M | `faster_rcnn_R_50_C4_3x` | `faster_rcnn_R_50_C4_3x_stage1-c1200`, `faster_rcnn_R_50_C4_3x_stage2-c1200` | 32.7 MiB | [1](conversion/configs/c1200/faster_rcnn_R_50_C4_3x_stage1_c1200.yaml) [2](conversion/configs/c1200/faster_rcnn_R_50_C4_3x_stage2_c1200.yaml) | [1](benchmarks/c1200/faster_rcnn_R_50_C4_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_C4_3x_stage2-c1200/performance.md) |
+| NX-3000-D008-M | `faster_rcnn_R_101_C4_3x` | `faster_rcnn_R_101_C4_3x_stage1-a1000`, `faster_rcnn_R_101_C4_3x_stage2-a1000` | 51.3 MiB | [1](conversion/configs/a1000/faster_rcnn_R_101_C4_3x_stage1_a1000.yaml) [2](conversion/configs/a1000/faster_rcnn_R_101_C4_3x_stage2_a1000.yaml) | [1](benchmarks/a1000/faster_rcnn_R_101_C4_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_101_C4_3x_stage2-a1000/performance.md) |
+| NX-5000-D016-M | `faster_rcnn_R_101_C4_3x` | `faster_rcnn_R_101_C4_3x_stage1-c1200`, `faster_rcnn_R_101_C4_3x_stage2-c1200` | 51.3 MiB | [1](conversion/configs/c1200/faster_rcnn_R_101_C4_3x_stage1_c1200.yaml) [2](conversion/configs/c1200/faster_rcnn_R_101_C4_3x_stage2_c1200.yaml) | [1](benchmarks/c1200/faster_rcnn_R_101_C4_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_101_C4_3x_stage2-c1200/performance.md) |
+| NX-3000-D008-M | `faster_rcnn_R_50_DC5_1x` | `faster_rcnn_R_50_DC5_1x_stage1-a1000`, `faster_rcnn_R_50_DC5_1x_stage2-a1000` | 158.5 MiB | [1](conversion/configs/a1000/faster_rcnn_R_50_DC5_1x_stage1_a1000.yaml) [2](conversion/configs/a1000/faster_rcnn_R_50_DC5_1x_stage2_a1000.yaml) | [1](benchmarks/a1000/faster_rcnn_R_50_DC5_1x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_DC5_1x_stage2-a1000/performance.md) |
+| NX-5000-D016-M | `faster_rcnn_R_50_DC5_1x` | `faster_rcnn_R_50_DC5_1x_stage1-c1200`, `faster_rcnn_R_50_DC5_1x_stage2-c1200` | 158.5 MiB | [1](conversion/configs/c1200/faster_rcnn_R_50_DC5_1x_stage1_c1200.yaml) [2](conversion/configs/c1200/faster_rcnn_R_50_DC5_1x_stage2_c1200.yaml) | [1](benchmarks/c1200/faster_rcnn_R_50_DC5_1x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_DC5_1x_stage2-c1200/performance.md) |
+| NX-3000-D008-M | `faster_rcnn_R_50_DC5_3x` | `faster_rcnn_R_50_DC5_3x_stage1-a1000`, `faster_rcnn_R_50_DC5_3x_stage2-a1000` | 158.5 MiB | [1](conversion/configs/a1000/faster_rcnn_R_50_DC5_3x_stage1_a1000.yaml) [2](conversion/configs/a1000/faster_rcnn_R_50_DC5_3x_stage2_a1000.yaml) | [1](benchmarks/a1000/faster_rcnn_R_50_DC5_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_50_DC5_3x_stage2-a1000/performance.md) |
+| NX-5000-D016-M | `faster_rcnn_R_50_DC5_3x` | `faster_rcnn_R_50_DC5_3x_stage1-c1200`, `faster_rcnn_R_50_DC5_3x_stage2-c1200` | 158.5 MiB | [1](conversion/configs/c1200/faster_rcnn_R_50_DC5_3x_stage1_c1200.yaml) [2](conversion/configs/c1200/faster_rcnn_R_50_DC5_3x_stage2_c1200.yaml) | [1](benchmarks/c1200/faster_rcnn_R_50_DC5_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_50_DC5_3x_stage2-c1200/performance.md) |
+| NX-3000-D008-M | `faster_rcnn_R_101_DC5_3x` | `faster_rcnn_R_101_DC5_3x_stage1-a1000`, `faster_rcnn_R_101_DC5_3x_stage2-a1000` | 177.1 MiB | [1](conversion/configs/a1000/faster_rcnn_R_101_DC5_3x_stage1_a1000.yaml) [2](conversion/configs/a1000/faster_rcnn_R_101_DC5_3x_stage2_a1000.yaml) | [1](benchmarks/a1000/faster_rcnn_R_101_DC5_3x_stage1-a1000/performance.md) [2](benchmarks/a1000/faster_rcnn_R_101_DC5_3x_stage2-a1000/performance.md) |
+| NX-5000-D016-M | `faster_rcnn_R_101_DC5_3x` | `faster_rcnn_R_101_DC5_3x_stage1-c1200`, `faster_rcnn_R_101_DC5_3x_stage2-c1200` | 177.1 MiB | [1](conversion/configs/c1200/faster_rcnn_R_101_DC5_3x_stage1_c1200.yaml) [2](conversion/configs/c1200/faster_rcnn_R_101_DC5_3x_stage2_c1200.yaml) | [1](benchmarks/c1200/faster_rcnn_R_101_DC5_3x_stage1-c1200/performance.md) [2](benchmarks/c1200/faster_rcnn_R_101_DC5_3x_stage2-c1200/performance.md) |
+
+The model packages are stored in this repository under `model/<chip>/<package>/` and can be used on the board right after cloning.
 
 ## Layout
 
 ```text
 .
-├── conversion/                   # 20 NX-5000-D016-M + 20 NX-3000-D008-M YAMLs and two-stage CLE ONNX assets
-├── evaluator/                    # Full NX-5000-D016-M & NX-3000-D008-M benchmarks and 200-image Float vs Quant COCO metrics
-├── model/c1200/                  # 20 precompiled NX-5000-D016-M 5-file model packages (10 Stage1 + 10 Stage2)
-├── model/a1000/                  # 20 precompiled NX-3000-D008-M 5-file model packages (10 Stage1 + 10 Stage2)
-├── runtime/python/               # PyBSNN two-stage Python runtime (pybsnn_demo.py, auto-detects NX-5000-D016-M/NX-3000-D008-M)
-├── runtime/cpp/                  # C++ two-stage runtime source, build.sh, run_demo.sh, bundled usr/ SDK
-├── runtime/prebuild/             # Cross-compiled AArch64 binaries (faster_rcnn-c1200, faster_rcnn-a1000)
-└── test_data/                    # Input images (bus.jpg, 000000000139.jpg) + verified board output
+├── README.md / README_cn.md
+├── LICENSE                                # MIT
+├── manifest.yaml                          # model index and metadata
+├── model/<chip>/<package>/                # 40 compiled BSTNNX 8.3.1 packages
+├── conversion/                            # 24 ONNX assets, ASSETS.md, and 40 YAML configs
+├── benchmarks/<chip>/<package>/           # 40 per-package NPU test reports
+├── runtime/{cpp,prebuild,python}/         # Python & C++ samples and AArch64 binaries
+├── evaluator/                             # benchmark and accuracy reports
+├── test_data/                             # sample inputs and verified board output
+└── tools/                                 # native bsnn_bench and benchmark.sh
 ```
 
 ## Quick start
 
-Copy the repository to the target board with its directory structure and executable permissions intact. Use `a1000` for NX-3000-D008-M and `c1200` for NX-5000-D016-M. The board needs libbsnnrt 0.13.0. The Python examples also require PyBSNN for the installed image, NumPy and OpenCV. Run each example separately from the repository root on the board.
+Requirements on the board: `libbsnnrt 0.13.0` with PyBSNN (for Python), OpenCV, NumPy, and CMake/g++ if rebuilding the C++ runtime (prebuilt AArch64 binaries are provided under `runtime/prebuild/`).
+
+Check the board Python bindings with `python3 -c "import pybsnn"`. Copy the repository to the target board with its directory structure and executable permissions intact (`a1000` for NX-3000-D008-M, `c1200` for NX-5000-D016-M).
+
+To compile the models yourself, see [conversion/README.md](./conversion/README.md).
+
+## Run the object detection demo
 
 ### Python
 
 ```bash
 (cd runtime/python && python3 pybsnn_demo.py)
+(cd runtime/python && python3 pybsnn_demo.py --variant faster_rcnn_R_50_C4_3x)
 (cd runtime/python && python3 pybsnn_demo.py --all)
 ```
 
 ### C++
 
-Skip compilation when using the supplied binaries. The launcher selects the package for the detected board.
-
 ```bash
 (cd runtime/cpp && bash run_demo.sh)
+(cd runtime/cpp && bash run_demo.sh faster_rcnn_R_50_C4_3x)
 (cd runtime/cpp && bash run_demo.sh --all)
 ```
 
-### Optional host cross-compilation
+### On-board visual results
 
-From the repository root in the SDK container supplied for the target board, choose one command for that platform.
+| Input (`test_data/bus.jpg`) | Detection (`faster_rcnn_R_50_FPN_3x`) |
+| :---: | :---: |
+| ![Input](test_data/bus.jpg) | ![Detection](test_data/faster_rcnn_R_50_FPN_3x_bus.jpg) |
 
-```bash
-# NX-5000-D016-M
-(cd runtime/cpp && source /opt/bstos/c1200-jammy-arm64-sdk/environment-setup-sdk && bash build.sh c1200)
-# NX-3000-D008-M
-(cd runtime/cpp && source /opt/bstos/a1000b-jammy-arm64-sdk/environment-setup-sdk && bash build.sh a1000)
-```
+## License
 
-Deploy the resulting binary from `runtime/prebuild/` with the repository, including `model/`, `test_data/` and runtime dependencies. Run the C++ example above on the board.
+The code and documentation in this repository are licensed under the MIT License, see [LICENSE](./LICENSE).
 
-## On-Board Visual Result
+The models are derived from the third-party projects and datasets below. Use and redistribution of the compiled models must also follow their licenses:
 
-![det](./test_data/faster_rcnn_R_50_FPN_3x_bus.jpg)
-
-## Evaluation
-
-Full NX-5000-D016-M & NX-3000-D008-M `bsnn_sample_internal`, C++ `libbsnnrt` breakdown benchmarks, and 200-image Float vs. Quantized COCO evaluation tables are in [`evaluator/README.md`](./evaluator/README.md).
+| Component | Source | License |
+|-|-|-|
+| Upstream code & weights | [facebookresearch/detectron2](https://github.com/facebookresearch/detectron2) | Apache-2.0 |
+| Evaluation dataset | [COCO](https://cocodataset.org/) | CC BY 4.0 |
